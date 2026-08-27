@@ -54,8 +54,13 @@ public class ShoppingCart
     public decimal GetSubtotal() => _items.Sum(item => item.LineTotal);
 
     /// <summary>
-    /// Applies the active coupon to the subtotal.
+    /// Applies the active coupon to the provided subtotal.
     /// </summary>
+    /// <param name="subtotal">The current subtotal before discount.</param>
+    /// <returns>
+    /// The discounted subtotal where percentage coupons apply <c>Value%</c>,
+    /// flat coupons apply <c>Value</c>, and the final amount is never negative.
+    /// </returns>
     public decimal ApplyDiscount(decimal subtotal)
     {
         if (_coupon is null)

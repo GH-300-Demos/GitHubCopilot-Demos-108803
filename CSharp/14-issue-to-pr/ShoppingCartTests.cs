@@ -3,8 +3,14 @@ using Xunit;
 
 namespace IssueToPr.Tests;
 
+/// <summary>
+/// Regression tests for percentage and flat coupon behaviors in <see cref="ShoppingCart"/>.
+/// </summary>
 public sealed class ShoppingCartTests
 {
+    /// <summary>
+    /// Verifies that percentage coupons are applied as a percentage of the subtotal.
+    /// </summary>
     [Fact]
     public void GetTotal_AppliesPercentageCouponAsPercentage()
     {
@@ -16,6 +22,9 @@ public sealed class ShoppingCartTests
         Assert.Equal(135.00m, cart.GetTotal());
     }
 
+    /// <summary>
+    /// Verifies that flat coupons subtract a fixed amount and total is clamped to zero.
+    /// </summary>
     [Fact]
     public void GetTotal_AppliesFlatCouponAsFlatAmount_AndNeverGoesBelowZero()
     {
