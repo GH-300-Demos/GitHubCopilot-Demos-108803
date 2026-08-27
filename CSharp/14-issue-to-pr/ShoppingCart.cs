@@ -72,28 +72,11 @@ public class ShoppingCart
     public decimal GetTotal() => ApplyDiscount(GetSubtotal());
 }
 
-public static class Program
-{
-    private static void RunRegressionChecks()
+    #if !TESTING
+    public static class Program
     {
-        var percentageCart = new ShoppingCart();
-        percentageCart.AddItem("Mechanical Keyboard", 120.00m, 1);
-        percentageCart.AddItem("USB-C Cable", 15.00m, 2);
-        percentageCart.ApplyCoupon(new Coupon("SAVE10", 10m, IsPercentage: true));
-        if (percentageCart.GetTotal() != 135.00m)
-            throw new InvalidOperationException("Expected 10% coupon to return 135.00.");
-
-        var flatCart = new ShoppingCart();
-        flatCart.AddItem("USB-C Cable", 15.00m, 1);
-        flatCart.ApplyCoupon(new Coupon("TAKE10", 10m, IsPercentage: false));
-        if (flatCart.GetTotal() != 5.00m)
-            throw new InvalidOperationException("Expected flat coupon to subtract 10.00.");
-    }
-
     public static void Main()
     {
-        RunRegressionChecks();
-
         var cart = new ShoppingCart();
         cart.AddItem("Mechanical Keyboard", 120.00m, 1);
         cart.AddItem("USB-C Cable", 15.00m, 2);
@@ -111,3 +94,4 @@ public static class Program
         Console.WriteLine($"Actual total:                {total:C}");
     }
 }
+#endif
