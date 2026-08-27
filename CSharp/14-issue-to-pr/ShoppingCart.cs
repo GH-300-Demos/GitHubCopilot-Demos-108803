@@ -61,9 +61,10 @@ public class ShoppingCart
         if (_coupon is null)
             return subtotal;
 
-        // BUG: a percentage coupon subtracts the raw Value (e.g. 10) instead of
-        // computing Value percent OF the subtotal (subtotal * Value / 100).
-        decimal discounted = subtotal - _coupon.Value;
+        decimal discount = _coupon.IsPercentage
+            ? subtotal * (_coupon.Value / 100m)
+            : _coupon.Value;
+        decimal discounted = subtotal - discount;
 
         return discounted < 0 ? 0 : discounted;
     }
@@ -73,8 +74,26 @@ public class ShoppingCart
 
 public static class Program
 {
+    private static void RunRegressionChecks()
+    {
+        var percentageCart = new ShoppingCart();
+        percentageCart.AddItem("Mechanical Keyboard", 120.00m, 1);
+        percentageCart.AddItem("USB-C Cable", 15.00m, 2);
+        percentageCart.ApplyCoupon(new Coupon("SAVE10", 10m, IsPercentage: true));
+        if (percentageCart.GetTotal() != 135.00m)
+            throw new InvalidOperationException("Expected 10% coupon to return 135.00.");
+
+        var flatCart = new ShoppingCart();
+        flatCart.AddItem("USB-C Cable", 15.00m, 1);
+        flatCart.ApplyCoupon(new Coupon("TAKE10", 10m, IsPercentage: false));
+        if (flatCart.GetTotal() != 5.00m)
+            throw new InvalidOperationException("Expected flat coupon to subtract 10.00.");
+    }
+
     public static void Main()
     {
+        RunRegressionChecks();
+
         var cart = new ShoppingCart();
         cart.AddItem("Mechanical Keyboard", 120.00m, 1);
         cart.AddItem("USB-C Cable", 15.00m, 2);
@@ -89,6 +108,6 @@ public static class Program
         Console.WriteLine($"Total:    {total:C}");
         Console.WriteLine();
         Console.WriteLine($"Expected total with 10% off: {subtotal * 0.90m:C}");
-        Console.WriteLine($"Actual total (buggy):        {total:C}");
+        Console.WriteLine($"Actual total:                {total:C}");
     }
 }
