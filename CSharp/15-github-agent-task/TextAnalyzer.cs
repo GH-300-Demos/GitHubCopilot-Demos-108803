@@ -51,13 +51,107 @@ public class TextAnalyzer
             : text.Count(c => !char.IsWhiteSpace(c));
     }
 
-    // TODO (agent task — see TASK.md): the Copilot coding agent on GitHub.com
-    // should implement the following, with xUnit tests and a short README:
-    //   - int CountSentences(string text)          → split on '.', '!', '?'
-    //   - double AverageWordLength(string text)    → letters per word, 2 decimals
-    //   - int EstimateReadingTimeMinutes(string text) → rounded up, ~200 wpm
-    //   - IReadOnlyList<(string Word, int Count)> TopWords(string text, int n)
-    //       → the n most frequent words, case-insensitive, ties broken alphabetically
+    /// <summary>
+    /// Counts the sentences in <paramref name="text"/> by splitting on '.', '!' and '?'.
+    /// Fragments that contain no visible characters are ignored.
+    /// </summary>
+    public int CountSentences(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return 0;
+        }
+
+        return text
+            .Split(SentenceSeparators, StringSplitOptions.RemoveEmptyEntries)
+            .Count(fragment => !string.IsNullOrWhiteSpace(fragment));
+    }
+
+    /// <summary>
+    /// Calculates the average number of letters per word, rounded to 2 decimals.
+    /// Returns 0 when <paramref name="text"/> contains no words.
+    /// </summary>
+    public double AverageWordLength(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return 0;
+        }
+
+        var words = SplitWords(text);
+        if (words.Count == 0)
+        {
+            return 0;
+        }
+
+        return Math.Round(words.Sum(word => (double)word.Length) / words.Count, 2);
+    }
+
+    /// <summary>
+    /// Estimates the reading time at ~200 words per minute, rounded up to whole
+    /// minutes. Any non-empty text takes at least 1 minute.
+    /// </summary>
+    public int EstimateReadingTimeMinutes(string text)
+    {
+        var words = CountWords(text);
+        if (words == 0)
+        {
+            return 0;
+        }
+
+        return Math.Max(1, (int)Math.Ceiling(words / (double)WordsPerMinute));
+    }
+
+    /// <summary>
+    /// Returns the <paramref name="n"/> most frequent words (case-insensitive,
+    /// lower-cased in the result), with ties broken alphabetically.
+    /// </summary>
+    public IReadOnlyList<(string Word, int Count)> TopWords(string text, int n)
+    {
+        if (n <= 0 || string.IsNullOrWhiteSpace(text))
+        {
+            return Array.Empty<(string, int)>();
+        }
+
+        return SplitWords(text)
+            .GroupBy(word => word.ToLowerInvariant())
+            .Select(group => (Word: group.Key, Count: group.Count()))
+            .OrderByDescending(entry => entry.Count)
+            .ThenBy(entry => entry.Word, StringComparer.Ordinal)
+            .Take(n)
+            .ToList();
+    }
+
+    private const int WordsPerMinute = 200;
+
+    private static readonly char[] SentenceSeparators = { '.', '!', '?' };
+
+    /// <summary>Splits <paramref name="text"/> into words made of letters only.</summary>
+    private static List<string> SplitWords(string text)
+    {
+        var words = new List<string>();
+        var current = new System.Text.StringBuilder();
+
+        foreach (var c in text)
+        {
+            if (char.IsLetter(c))
+            {
+                current.Append(c);
+            }
+            else if (current.Length > 0)
+            {
+                words.Add(current.ToString());
+                current.Clear();
+            }
+        }
+
+        if (current.Length > 0)
+        {
+            words.Add(current.ToString());
+        }
+
+        return words;
+    }
 }
 
 public static class Program
@@ -75,7 +169,13 @@ public static class Program
         Console.WriteLine($"Characters:          {analyzer.CountCharacters(sample)}");
         Console.WriteLine($"Characters (no ws):  {analyzer.CountCharacters(sample, includeWhitespace: false)}");
         Console.WriteLine();
-        Console.WriteLine("Sentences, average word length, reading time and top words");
-        Console.WriteLine("are NOT implemented yet — that's the agent's task (see TASK.md).");
+        Console.WriteLine($"Sentences:           {analyzer.CountSentences(sample)}");
+        Console.WriteLine($"Avg word length:     {analyzer.AverageWordLength(sample)}");
+        Console.WriteLine($"Reading time (min):  {analyzer.EstimateReadingTimeMinutes(sample)}");
+        Console.WriteLine("Top words:");
+        foreach (var (word, count) in analyzer.TopWords(sample, 3))
+        {
+            Console.WriteLine($"  {word}: {count}");
+        }
     }
 }
