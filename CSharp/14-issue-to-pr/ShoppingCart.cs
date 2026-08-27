@@ -54,16 +54,22 @@ public class ShoppingCart
     public decimal GetSubtotal() => _items.Sum(item => item.LineTotal);
 
     /// <summary>
-    /// Applies the active coupon to the subtotal.
+    /// Applies the active coupon to the provided subtotal.
     /// </summary>
+    /// <param name="subtotal">The current subtotal before discount.</param>
+    /// <returns>
+    /// The discounted subtotal where percentage coupons apply <c>Value%</c>,
+    /// flat coupons apply <c>Value</c>, and the final amount is never negative.
+    /// </returns>
     public decimal ApplyDiscount(decimal subtotal)
     {
         if (_coupon is null)
             return subtotal;
 
-        // BUG: a percentage coupon subtracts the raw Value (e.g. 10) instead of
-        // computing Value percent OF the subtotal (subtotal * Value / 100).
-        decimal discounted = subtotal - _coupon.Value;
+        decimal discount = _coupon.IsPercentage
+            ? subtotal * (_coupon.Value / 100m)
+            : _coupon.Value;
+        decimal discounted = subtotal - discount;
 
         return discounted < 0 ? 0 : discounted;
     }
@@ -71,8 +77,9 @@ public class ShoppingCart
     public decimal GetTotal() => ApplyDiscount(GetSubtotal());
 }
 
-public static class Program
-{
+    #if !TESTING
+    public static class Program
+    {
     public static void Main()
     {
         var cart = new ShoppingCart();
@@ -89,6 +96,7 @@ public static class Program
         Console.WriteLine($"Total:    {total:C}");
         Console.WriteLine();
         Console.WriteLine($"Expected total with 10% off: {subtotal * 0.90m:C}");
-        Console.WriteLine($"Actual total (buggy):        {total:C}");
+        Console.WriteLine($"Actual total:                {total:C}");
     }
 }
+#endif
