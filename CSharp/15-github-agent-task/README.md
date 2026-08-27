@@ -30,7 +30,7 @@ analyzer.EstimateReadingTimeMinutes(text);   // 1
 
 foreach (var (word, count) in analyzer.TopWords(text, 3))
 {
-    Console.WriteLine($"{word}: {count}");   // agent: 2, a: 1, can: 1
+    Console.WriteLine($"{word}: {count}");   // agent: 2, a: 1, an: 1
 }
 ```
 

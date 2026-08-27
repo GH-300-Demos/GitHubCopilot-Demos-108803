@@ -110,3 +110,4 @@ public sealed class TextAnalyzerTests
         Assert.Equal(8, _analyzer.CountCharacters("two words", includeWhitespace: false));
     }
 }
+
